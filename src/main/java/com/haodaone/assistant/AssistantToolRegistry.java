@@ -89,14 +89,30 @@ public class AssistantToolRegistry {
         return availableTools(context, true);
     }
 
+    static final List<String> NAVIGATION_TOPICS = List.of("leave", "attendance", "payslips", "devices",
+            "employee_import", "add_employee", "workspace_setup", "departments", "users_roles", "holidays", "shifts");
+
     public List<AiProvider.ModelTool> availableTools(AssistantContext context, boolean includeLeavePreparation) {
         List<AiProvider.ModelTool> tools = new ArrayList<>();
         tools.add(tool("get_navigation_guidance",
-                "Get accurate navigation guidance for a supported Vettri workplace feature.",
+                "Get verified steps and the page link for a Vettri feature. Topics: leave, attendance, payslips, devices, "
+                        + "employee_import (bulk upload employees from Excel), add_employee, workspace_setup, "
+                        + "departments (departments, designations, office locations), users_roles (logins for HR and "
+                        + "managers), holidays, shifts.",
                 Map.of("topic", Map.of(
                         "type", "string",
-                        "enum", List.of("leave", "attendance", "payslips", "devices")
+                        "enum", NAVIGATION_TOPICS
                 )), List.of("topic")));
+        tools.add(tool("search_vettri_help",
+                "Find the Vettri HRMS pages that match any question about using Vettri (any module: employees, payroll, "
+                        + "salary, tax, loans, recruitment, onboarding, performance, expenses, travel, reports, settings, "
+                        + "billing, devices and more). Returns page names, their menu section, a link, and verified steps "
+                        + "when available. Only pages this user can open are returned. Use it whenever the user asks how "
+                        + "or where to do something in Vettri and no more specific tool fits.",
+                Map.of("query", Map.of(
+                        "type", "string",
+                        "description", "The user's question or the feature name, in English."
+                )), List.of("query")));
         if (canUseSelf(context, "SELF_LEAVE_VIEW")) {
             tools.add(tool("get_my_leave_balance",
                     "Get the authenticated employee's current-year leave balances. No employee ID is accepted.",
@@ -168,6 +184,7 @@ public class AssistantToolRegistry {
         }
         return switch (name) {
             case "get_navigation_guidance" -> navigation(arguments, context);
+            case "search_vettri_help" -> searchHelp(arguments, context);
             case "prepare_leave_request" -> {
                 rejectExtraArguments(arguments);
                 yield prepareLeaveRequest(conversationId, userMessage, context, priorPending);
@@ -593,7 +610,7 @@ public class AssistantToolRegistry {
 
     private boolean hasArguments(String name) {
         return "get_my_attendance".equals(name) || "get_team_attendance".equals(name)
-                || "get_navigation_guidance".equals(name);
+                || "get_navigation_guidance".equals(name) || "search_vettri_help".equals(name);
     }
 
     private Long requiredEmployee(AssistantContext context) {
@@ -789,8 +806,75 @@ public class AssistantToolRegistry {
                 if (guidance.action() != null) result.put("action", guidance.action().label());
                 yield jsonResult(result, guidance.action());
             }
+            // Steps below match the labels on the real pages; each is offered only with the page's permission.
+            case "employee_import" -> page(context, List.of("EMPLOYEE_IMPORT"),
+                    "Open Import Employees. 1) Click 'Download Excel Template'. 2) Fill one row per employee "
+                            + "(first name, last name, email, joining date, department and designation as named in Vettri). "
+                            + "3) Upload the workbook and click 'Validate Workbook'; every row is checked and problems are "
+                            + "shown per row. 4) Click 'Import N employees'. If some rows have errors, only the valid rows "
+                            + "are imported, so fix the rest and upload them again.",
+                    "Open Import Employees", "/employees/import");
+            case "add_employee" -> page(context, List.of("EMPLOYEE_CREATE", "EMPLOYEE_MANAGE"),
+                    "Open the Employees page to add one person at a time. To add many people at once, use Import "
+                            + "Employees with the Excel template instead.",
+                    "Open Employees", "/employees");
+            case "workspace_setup" -> {
+                if (!context.hasAuthority("EMPLOYEE_MANAGE")) throw new AssistantToolException(true);
+                yield page(context, List.of(),
+                        "Open Workspace Setup. The Setup Assistant walks through company details, departments and job "
+                                + "titles, office location, working hours, holidays, HR and manager logins, and employees. "
+                                + "Each step has a 'Use recommended' option and can be skipped and finished later.",
+                        "Open Workspace Setup", "/onboarding");
+            }
+            case "departments" -> page(context, List.of("ORG_VIEW", "ORG_MANAGE", "OFFICE_LOCATION_VIEW"),
+                    "Open Departments & Locations in Settings. Departments, designations, teams and office locations "
+                            + "each have their own tab there.",
+                    "Open Departments & Locations", "/settings/organization?tab=departments");
+            case "users_roles" -> page(context, List.of("USER_VIEW"),
+                    "Open Users & Roles to give HR staff and managers their own login and role.",
+                    "Open Users & Roles", "/settings/users");
+            case "holidays" -> page(context, List.of("LEAVE_MANAGE"),
+                    "Open Leave Configuration and choose the Holiday Calendar tab to add or remove holidays.",
+                    "Open Holiday Calendar", "/settings/leave?tab=holidays");
+            case "shifts" -> page(context, List.of("ATTENDANCE_MANAGE"),
+                    "Open Shifts in Settings to create shifts, set the default shift and assign shifts to people.",
+                    "Open Shifts", "/settings/shifts");
             default -> throw new AssistantToolException(false);
         };
+    }
+
+    private ToolResult searchHelp(Map<String, Object> arguments, AssistantContext context) {
+        if (!arguments.keySet().equals(Set.of("query")) || !(arguments.get("query") instanceof String query)
+                || query.isBlank() || query.length() > 300) {
+            throw new AssistantToolException(false);
+        }
+        List<VettriHelpIndex.Match> matches = VettriHelpIndex.shared().search(query, context, 5);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (VettriHelpIndex.Match match : matches) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("page", match.page().label());
+            row.put("menu", match.page().section().isBlank() ? match.page().label() : match.page().section() + " > " + match.page().label());
+            row.put("about", match.page().sectionDescription());
+            if (match.page().howTo() != null) row.put("verifiedSteps", match.page().howTo());
+            rows.add(row);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("matches", rows);
+        result.put("note", rows.isEmpty()
+                ? "No Vettri page matched, or this user cannot open the matching page. Say so and suggest asking their HR admin."
+                : "Point the user to the best page by its menu location. Only describe steps listed in verifiedSteps; "
+                        + "otherwise say what the page is for without inventing buttons or fields.");
+        com.haodaone.assistant.dto.AssistantChatResponse.AssistantAction action = matches.isEmpty() ? null
+                : new com.haodaone.assistant.dto.AssistantChatResponse.AssistantAction("NAVIGATE",
+                        "Open " + matches.get(0).page().label(), matches.get(0).page().path());
+        return jsonResult(result, action);
+    }
+
+    /** Guidance for an admin page; refused (not shown) when the user has none of the page's permissions. */
+    private ToolResult page(AssistantContext context, List<String> anyOf, String guidance, String label, String path) {
+        if (!anyOf.isEmpty() && anyOf.stream().noneMatch(context::hasAuthority)) throw new AssistantToolException(true);
+        return jsonResult(Map.of("guidance", guidance, "action", label),
+                new com.haodaone.assistant.dto.AssistantChatResponse.AssistantAction("NAVIGATE", label, path));
     }
 
     private String safe(String value) {

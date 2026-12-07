@@ -1,0 +1,883 @@
+{
+  "generatedFrom": "Vettri_HRMS_Frontend/src/components/layout/navConfig.js",
+  "pages": [
+    {
+      "label": "Home",
+      "path": "/dashboard",
+      "section": "Home",
+      "sectionDescription": "Your Vettri HRMS workspace at a glance",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Approvals",
+      "path": "/approvals",
+      "section": "Home",
+      "sectionDescription": "Your Vettri HRMS workspace at a glance",
+      "permissions": [
+        "LEAVE_APPROVE",
+        "LEAVE_MANAGE",
+        "ATTENDANCE_MANAGE",
+        "OVERTIME_APPROVE",
+        "EXPENSE_APPROVE",
+        "EXPENSE_MANAGE",
+        "EMPLOYEE_MANAGE",
+        "TIMESHEET_APPROVE",
+        "SALARY_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Profile",
+      "path": "/my-profile",
+      "section": "Me",
+      "sectionDescription": "Your profile, time, pay, and employee services",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Attendance",
+      "path": "/my-attendance",
+      "section": "Me",
+      "sectionDescription": "Your profile, time, pay, and employee services",
+      "permissions": [
+        "SELF_ATTENDANCE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Timesheet",
+      "path": "/my-timesheet",
+      "section": "Me",
+      "sectionDescription": "Your profile, time, pay, and employee services",
+      "permissions": [
+        "SELF_ATTENDANCE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Leave",
+      "path": "/my-leave",
+      "section": "Me",
+      "sectionDescription": "Your profile, time, pay, and employee services",
+      "permissions": [
+        "SELF_LEAVE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Expenses",
+      "path": "/my-expenses",
+      "section": "Me",
+      "sectionDescription": "Your profile, time, pay, and employee services",
+      "permissions": [
+        "SELF_EXPENSE_SUBMIT"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Travel",
+      "path": "/travel",
+      "section": "Me",
+      "sectionDescription": "Your profile, time, pay, and employee services",
+      "permissions": [
+        "SELF_EXPENSE_SUBMIT"
+      ],
+      "roles": []
+    },
+    {
+      "label": "HR Helpdesk",
+      "path": "/helpdesk",
+      "section": "Me",
+      "sectionDescription": "Your profile, time, pay, and employee services",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Company",
+      "path": "/company",
+      "section": "Me",
+      "sectionDescription": "Your profile, time, pay, and employee services",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Interviews",
+      "path": "/my-interviews",
+      "section": "Me",
+      "sectionDescription": "Your profile, time, pay, and employee services",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Team Leave",
+      "path": "/leave",
+      "section": "My Team",
+      "sectionDescription": "Leave and team workflows assigned to you",
+      "permissions": [
+        "LEAVE_APPROVE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Payslips",
+      "path": "/my-payslip",
+      "section": "My Finances",
+      "sectionDescription": "Your salary and payroll information",
+      "permissions": [
+        "SELF_PAYSLIP_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Tax Declaration",
+      "path": "/my-tax-declaration",
+      "section": "My Finances",
+      "sectionDescription": "Your salary and payroll information",
+      "permissions": [
+        "SELF_PAYSLIP_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Loans",
+      "path": "/my-loans",
+      "section": "My Finances",
+      "sectionDescription": "Your salary and payroll information",
+      "permissions": [
+        "SELF_PAYSLIP_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Benefits",
+      "path": "/my-fbp",
+      "section": "My Finances",
+      "sectionDescription": "Your salary and payroll information",
+      "permissions": [
+        "SELF_PAYSLIP_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Settlement",
+      "path": "/my-settlement",
+      "section": "My Finances",
+      "sectionDescription": "Your salary and payroll information",
+      "permissions": [
+        "SELF_PAYSLIP_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Performance",
+      "path": "/performance",
+      "section": "Performance",
+      "sectionDescription": "Your goals and performance reviews",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Reviews",
+      "path": "/performance/reviews",
+      "section": "Performance",
+      "sectionDescription": "Your goals and performance reviews",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "OKRs",
+      "path": "/performance/okrs",
+      "section": "Performance",
+      "sectionDescription": "Your goals and performance reviews",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Feedback & 1:1s",
+      "path": "/performance/conversations",
+      "section": "Performance",
+      "sectionDescription": "Your goals and performance reviews",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Improvement Plans",
+      "path": "/performance/improvement-plans",
+      "section": "Performance",
+      "sectionDescription": "Your goals and performance reviews",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Support",
+      "path": "/support",
+      "section": "Apps",
+      "sectionDescription": "Vettri HRMS services and support",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Privacy",
+      "path": "/privacy",
+      "section": "Apps",
+      "sectionDescription": "Vettri HRMS services and support",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Overview",
+      "path": "/dashboard",
+      "section": "Dashboard",
+      "sectionDescription": "Workspace overview and quick actions",
+      "permissions": [],
+      "roles": []
+    },
+    {
+      "label": "Organization Structure",
+      "path": "/organization/structure",
+      "section": "Organization",
+      "sectionDescription": "Company administration and governance",
+      "permissions": [
+        "ORG_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Import Employees",
+      "path": "/employees/import",
+      "section": "Organization",
+      "sectionDescription": "Company administration and governance",
+      "permissions": [
+        "EMPLOYEE_IMPORT"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Organization Settings",
+      "path": "/settings/organization",
+      "section": "Organization",
+      "sectionDescription": "Company administration and governance",
+      "permissions": [
+        "ORG_VIEW",
+        "ORG_MANAGE",
+        "OFFICE_LOCATION_VIEW",
+        "OFFICE_LOCATION_CREATE",
+        "OFFICE_LOCATION_UPDATE",
+        "OFFICE_LOCATION_DEACTIVATE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Users & Roles",
+      "path": "/settings/users",
+      "section": "Organization",
+      "sectionDescription": "Company administration and governance",
+      "permissions": [
+        "USER_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Attendance",
+      "path": "/attendance",
+      "section": "Attendance",
+      "sectionDescription": "Track attendance and time off",
+      "permissions": [
+        "ATTENDANCE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Leave Management",
+      "path": "/leave",
+      "section": "Attendance",
+      "sectionDescription": "Track attendance and time off",
+      "permissions": [
+        "LEAVE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Roster",
+      "path": "/attendance/roster",
+      "section": "Attendance",
+      "sectionDescription": "Track attendance and time off",
+      "permissions": [
+        "ATTENDANCE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Late & Early",
+      "path": "/attendance/late-early",
+      "section": "Attendance",
+      "sectionDescription": "Track attendance and time off",
+      "permissions": [
+        "ATTENDANCE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Overtime Approvals",
+      "path": "/attendance/overtime",
+      "section": "Attendance",
+      "sectionDescription": "Track attendance and time off",
+      "permissions": [
+        "OVERTIME_APPROVE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Timesheets",
+      "path": "/timesheets",
+      "section": "Attendance",
+      "sectionDescription": "Track attendance and time off",
+      "permissions": [
+        "TIMESHEET_APPROVE",
+        "TIMESHEET_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Project Billing",
+      "path": "/timesheets/billing",
+      "section": "Attendance",
+      "sectionDescription": "Track attendance and time off",
+      "permissions": [
+        "TIMESHEET_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Recruitment",
+      "path": "/recruitment",
+      "section": "Talent",
+      "sectionDescription": "Recruitment and performance",
+      "permissions": [
+        "RECRUITMENT_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Exits",
+      "path": "/exits",
+      "section": "Talent",
+      "sectionDescription": "Recruitment and performance",
+      "permissions": [
+        "EMPLOYEE_MANAGE",
+        "LEAVE_APPROVE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "My Recruiting",
+      "path": "/my-recruitment",
+      "section": "Talent",
+      "sectionDescription": "Recruitment and performance",
+      "permissions": [
+        "RECRUITMENT_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Performance",
+      "path": "/performance",
+      "section": "Talent",
+      "sectionDescription": "Recruitment and performance",
+      "permissions": [
+        "PERFORMANCE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Review Cycles",
+      "path": "/performance/reviews",
+      "section": "Talent",
+      "sectionDescription": "Recruitment and performance",
+      "permissions": [
+        "PERFORMANCE_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Onboarding",
+      "path": "/hr-onboarding",
+      "section": "Talent",
+      "sectionDescription": "Recruitment and performance",
+      "permissions": [
+        "ONBOARDING_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Probation",
+      "path": "/probation",
+      "section": "Talent",
+      "sectionDescription": "Recruitment and performance",
+      "permissions": [
+        "EMPLOYEE_MANAGE",
+        "LEAVE_APPROVE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Live Activity",
+      "path": "/monitoring",
+      "section": "Team Monitoring",
+      "sectionDescription": "Activity and reports for employees in your authorized scope",
+      "permissions": [
+        "MONITORING_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Activity Log",
+      "path": "/monitoring/activity",
+      "section": "Team Monitoring",
+      "sectionDescription": "Activity and reports for employees in your authorized scope",
+      "permissions": [
+        "MONITORING_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Reports",
+      "path": "/monitoring/reports",
+      "section": "Team Monitoring",
+      "sectionDescription": "Activity and reports for employees in your authorized scope",
+      "permissions": [
+        "MONITORING_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Devices",
+      "path": "/monitoring/devices",
+      "section": "IT Management",
+      "sectionDescription": "Managed devices and software",
+      "permissions": [
+        "MONITORING_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Biometric Devices",
+      "path": "/attendance/devices",
+      "section": "IT Management",
+      "sectionDescription": "Managed devices and software",
+      "permissions": [
+        "DEVICE_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Software",
+      "path": "/software",
+      "section": "IT Management",
+      "sectionDescription": "Managed devices and software",
+      "permissions": [
+        "SOFTWARE_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Salary Dashboard",
+      "path": "/salary",
+      "section": "Payroll",
+      "sectionDescription": "Compensation and salary management",
+      "permissions": [
+        "SALARY_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Employee Salary",
+      "path": "/salary/employees",
+      "section": "Payroll",
+      "sectionDescription": "Compensation and salary management",
+      "permissions": [
+        "SALARY_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Payroll Processing",
+      "path": "/salary/payroll-processing",
+      "section": "Payroll",
+      "sectionDescription": "Compensation and salary management",
+      "permissions": [
+        "SALARY_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Tax Declarations",
+      "path": "/salary/tax-declarations",
+      "section": "Payroll",
+      "sectionDescription": "Compensation and salary management",
+      "permissions": [
+        "SALARY_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Loans & Advances",
+      "path": "/salary/loans",
+      "section": "Payroll",
+      "sectionDescription": "Compensation and salary management",
+      "permissions": [
+        "SALARY_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Full & Final",
+      "path": "/salary/settlements",
+      "section": "Payroll",
+      "sectionDescription": "Compensation and salary management",
+      "permissions": [
+        "SALARY_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Payroll Reports",
+      "path": "/salary/reports",
+      "section": "Payroll",
+      "sectionDescription": "Compensation and salary management",
+      "permissions": [
+        "SALARY_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Accounting Export",
+      "path": "/salary/accounting",
+      "section": "Payroll",
+      "sectionDescription": "Compensation and salary management",
+      "permissions": [
+        "SALARY_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Salary Structure",
+      "path": "/salary/structure",
+      "section": "Pay Setup",
+      "sectionDescription": "Salary structures, revisions, benefits and payroll rules",
+      "permissions": [
+        "SALARY_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Salary Revisions",
+      "path": "/salary/revisions",
+      "section": "Pay Setup",
+      "sectionDescription": "Salary structures, revisions, benefits and payroll rules",
+      "permissions": [
+        "SALARY_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Compensation Planning",
+      "path": "/salary/compensation",
+      "section": "Pay Setup",
+      "sectionDescription": "Salary structures, revisions, benefits and payroll rules",
+      "permissions": [
+        "SALARY_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Bonuses",
+      "path": "/salary/bonuses",
+      "section": "Pay Setup",
+      "sectionDescription": "Salary structures, revisions, benefits and payroll rules",
+      "permissions": [
+        "SALARY_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Flexible Benefits",
+      "path": "/salary/fbp",
+      "section": "Pay Setup",
+      "sectionDescription": "Salary structures, revisions, benefits and payroll rules",
+      "permissions": [
+        "SALARY_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Payroll Settings",
+      "path": "/salary/settings",
+      "section": "Pay Setup",
+      "sectionDescription": "Salary structures, revisions, benefits and payroll rules",
+      "permissions": [
+        "SALARY_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Executive Dashboard",
+      "path": "/executive",
+      "section": "Insights",
+      "sectionDescription": "Analytics and reporting",
+      "permissions": [
+        "REPORTS_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Reports",
+      "path": "/reports",
+      "section": "Insights",
+      "sectionDescription": "Analytics and reporting",
+      "permissions": [
+        "REPORTS_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Report Builder",
+      "path": "/reports/builder",
+      "section": "Insights",
+      "sectionDescription": "Analytics and reporting",
+      "permissions": [
+        "REPORTS_VIEW",
+        "EMPLOYEE_VIEW",
+        "LEAVE_VIEW",
+        "ATTENDANCE_VIEW",
+        "EXPENSE_MANAGE",
+        "TIMESHEET_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Requirements",
+      "path": "/requirements",
+      "section": "Insights",
+      "sectionDescription": "Analytics and reporting",
+      "permissions": [
+        "REQUIREMENT_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Expense Approvals",
+      "path": "/expenses/approvals",
+      "section": "Employee Services",
+      "sectionDescription": "Expenses, travel, helpdesk, announcements, surveys and e-signatures",
+      "permissions": [
+        "EXPENSE_APPROVE",
+        "EXPENSE_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Manage Announcements",
+      "path": "/announcements/manage",
+      "section": "Employee Services",
+      "sectionDescription": "Expenses, travel, helpdesk, announcements, surveys and e-signatures",
+      "permissions": [
+        "ANNOUNCEMENT_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Surveys & Polls",
+      "path": "/surveys",
+      "section": "Employee Services",
+      "sectionDescription": "Expenses, travel, helpdesk, announcements, surveys and e-signatures",
+      "permissions": [
+        "EMPLOYEE_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Travel & Advances",
+      "path": "/travel",
+      "section": "Employee Services",
+      "sectionDescription": "Expenses, travel, helpdesk, announcements, surveys and e-signatures",
+      "permissions": [
+        "EXPENSE_APPROVE",
+        "EXPENSE_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "E-signatures",
+      "path": "/signatures",
+      "section": "Employee Services",
+      "sectionDescription": "Expenses, travel, helpdesk, announcements, surveys and e-signatures",
+      "permissions": [
+        "LETTER_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Leave Configuration",
+      "path": "/settings/leave",
+      "section": "Settings",
+      "sectionDescription": "System configuration and administration",
+      "permissions": [
+        "LEAVE_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Letter Templates",
+      "path": "/settings/letters",
+      "section": "Settings",
+      "sectionDescription": "System configuration and administration",
+      "permissions": [
+        "LETTER_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Shifts",
+      "path": "/settings/shifts",
+      "section": "Settings",
+      "sectionDescription": "System configuration and administration",
+      "permissions": [
+        "ATTENDANCE_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Expense Settings",
+      "path": "/settings/expenses",
+      "section": "Settings",
+      "sectionDescription": "System configuration and administration",
+      "permissions": [
+        "EXPENSE_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Custom Fields",
+      "path": "/settings/custom-fields",
+      "section": "Settings",
+      "sectionDescription": "System configuration and administration",
+      "permissions": [
+        "EMPLOYEE_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Integrations",
+      "path": "/settings/integrations",
+      "section": "Settings",
+      "sectionDescription": "System configuration and administration",
+      "permissions": [
+        "EMPLOYEE_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Sign-in & WhatsApp",
+      "path": "/settings/sign-in",
+      "section": "Settings",
+      "sectionDescription": "System configuration and administration",
+      "permissions": [],
+      "roles": [
+        "COMPANY_ADMIN",
+        "SUPER_ADMIN"
+      ]
+    },
+    {
+      "label": "Data Import",
+      "path": "/settings/data-import",
+      "section": "Settings",
+      "sectionDescription": "System configuration and administration",
+      "permissions": [
+        "SALARY_MANAGE",
+        "LEAVE_MANAGE",
+        "EMPLOYEE_MANAGE",
+        "EMPLOYEE_IMPORT"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Workspace Setup",
+      "path": "/onboarding",
+      "section": "Settings",
+      "sectionDescription": "System configuration and administration",
+      "permissions": [],
+      "roles": [
+        "COMPANY_ADMIN",
+        "SUPER_ADMIN"
+      ]
+    },
+    {
+      "label": "Billing & Subscription",
+      "path": "/billing",
+      "section": "Billing & Security",
+      "sectionDescription": "Subscription, audit logs and data privacy",
+      "permissions": [],
+      "roles": [
+        "COMPANY_ADMIN",
+        "HR_ADMIN",
+        "SUPER_ADMIN"
+      ]
+    },
+    {
+      "label": "Audit Logs",
+      "path": "/settings/audit",
+      "section": "Billing & Security",
+      "sectionDescription": "Subscription, audit logs and data privacy",
+      "permissions": [
+        "AUDIT_VIEW"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Privacy & Data",
+      "path": "/settings/privacy",
+      "section": "Billing & Security",
+      "sectionDescription": "Subscription, audit logs and data privacy",
+      "permissions": [
+        "PRIVACY_MANAGE"
+      ],
+      "roles": []
+    },
+    {
+      "label": "Notifications",
+      "path": "/notifications",
+      "section": "Notifications",
+      "sectionDescription": "",
+      "permissions": [
+        "SELF_PROFILE_VIEW"
+      ],
+      "roles": []
+    }
+  ]
+}

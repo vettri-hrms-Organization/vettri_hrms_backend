@@ -618,6 +618,43 @@ class AssistantToolRegistryTest {
         verifyNoInteractions(deviceEnrollmentService);
     }
 
+    @Test
+    void helpSearchFindsBulkEmployeeUploadWithVerifiedStepsForAdmins() throws Exception {
+        AssistantContext admin = new AssistantContext(7L, 51L, 42L,
+                Set.of("EMPLOYEE_VIEW", "EMPLOYEE_IMPORT", "EMPLOYEE_MANAGE"), Set.of("COMPANY_ADMIN"), null, null, null);
+
+        var result = registry().execute("search_vettri_help",
+                Map.of("query", "can guide me how can i upload bulk employee details in hrms"), admin);
+
+        var json = new ObjectMapper().readTree(result.sanitizedJson());
+        assertThat(json.path("matches").get(0).path("page").asText()).isEqualTo("Import Employees");
+        assertThat(json.path("matches").get(0).path("verifiedSteps").asText()).contains("Download Excel Template", "Validate Workbook");
+        assertThat(result.action().route()).isEqualTo("/employees/import");
+        assertThat(result.sanitizedJson()).doesNotContain("EMPLOYEE_IMPORT", "permissions");
+    }
+
+    @Test
+    void helpSearchOnlyReturnsPagesTheUserCanOpen() throws Exception {
+        AssistantContext employee = new AssistantContext(7L, 51L, 42L,
+                Set.of("SELF_PROFILE_VIEW", "SELF_PAYSLIP_VIEW"), Set.of("EMPLOYEE"), null, null, null);
+
+        var importSearch = new ObjectMapper().readTree(registry().execute("search_vettri_help",
+                Map.of("query", "bulk upload employees from excel"), employee).sanitizedJson());
+        assertThat(importSearch.path("matches").findValuesAsText("page")).doesNotContain("Import Employees", "Data Import");
+
+        var payslip = registry().execute("search_vettri_help", Map.of("query", "where is my salary slip"), employee);
+        assertThat(new ObjectMapper().readTree(payslip.sanitizedJson()).path("matches").findValuesAsText("page")).contains("My Payslips");
+        assertThatThrownBy(() -> registry().execute("search_vettri_help", Map.of("query", " "), employee))
+                .isInstanceOf(AssistantToolException.class);
+    }
+
+    @Test
+    void helpIndexCoversTheWholeMenu() {
+        assertThat(VettriHelpIndex.shared().size()).isGreaterThan(60);
+        assertThat(registry().availableTools(new AssistantContext(7L, 51L, 42L, Set.of("SELF_PROFILE_VIEW"), Set.of("EMPLOYEE"), null, null, null))
+                .stream().map(AiProvider.ModelTool::name)).contains("search_vettri_help");
+    }
+
     private AssistantToolRegistry registry() {
         return registry(Clock.system(com.haodaone.config.ApplicationTimeConfig.APPLICATION_ZONE));
     }
