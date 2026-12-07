@@ -288,7 +288,7 @@ public class HomeService {
                     new SetupStep("leave", "Leave policy", "Set leave types and how many days people get",
                             !leaveTypes.findAllByCompany_IdAndDeletedFalseOrderByNameAsc(companyId).isEmpty(), "/settings/leave", false),
                     new SetupStep("holidays", "Holiday calendar", "Add this year's holidays",
-                            !holidays.findAllByCompany_IdAndDateBetweenAndDeletedFalse(companyId, today.withDayOfYear(1), today.withMonth(12).withDayOfMonth(31)).isEmpty(), "/settings/leave", false),
+                            !holidays.findAllByCompany_IdAndDateBetweenAndDeletedFalse(companyId, today.withDayOfYear(1), today.withMonth(12).withDayOfMonth(31)).isEmpty(), "/settings/leave?tab=holidays", false),
                     new SetupStep("attendance", "Biometric devices", "Connect a fingerprint or face machine if you use one",
                             !biometricDevices.findAllByCompany_IdAndDeletedFalseOrderByDeviceNameAsc(companyId).isEmpty(), "/attendance/devices", false),
                     new SetupStep("employees", "Add your employees", people > 1 ? people + " people added" : "Import everyone at once from Excel",
@@ -302,8 +302,7 @@ public class HomeService {
             int requiredDone = (int) steps.stream().filter(step -> step.required() && step.done()).count();
             int percent = requiredTotal == 0 ? 100 : Math.round(requiredDone * 100f / requiredTotal);
             return new Setup(done < steps.size(), done, steps.size(), steps,
-                    // Demo workspaces arrive fully seeded, so they never ask for setup.
-                    requiredDone, requiredTotal, percent, requiredDone < requiredTotal && (company == null || !company.isDemo()));
+                    requiredDone, requiredTotal, percent, requiredDone < requiredTotal);
         });
     }
 

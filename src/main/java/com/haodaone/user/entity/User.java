@@ -50,6 +50,13 @@ public class User extends BaseEntity {
     @Column(name = "email_verified_at")
     private LocalDateTime emailVerifiedAt;
 
+    /** When this person finished or dismissed the in-app product tour (V71); null = not yet. */
+    @Column(name = "tour_completed_at")
+    private LocalDateTime tourCompletedAt;
+
+    public LocalDateTime getTourCompletedAt() { return tourCompletedAt; }
+    public void setTourCompletedAt(LocalDateTime tourCompletedAt) { this.tourCompletedAt = tourCompletedAt; }
+
     @Column(name = "last_login_at")
     private LocalDateTime lastLoginAt;
 

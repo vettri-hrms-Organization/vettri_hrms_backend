@@ -33,7 +33,15 @@ public interface AiProvider {
         }
     }
 
-    record ToolCall(String name, Map<String, Object> arguments) {}
+    /**
+     * thoughtSignature: opaque token some providers (Gemini) attach to a tool call and require back on the next
+     * request in the same turn; null for providers that do not use it.
+     */
+    record ToolCall(String name, Map<String, Object> arguments, String thoughtSignature) {
+        public ToolCall(String name, Map<String, Object> arguments) {
+            this(name, arguments, null);
+        }
+    }
 
     record ModelTurn(String content, List<ToolCall> toolCalls) {
         public ModelTurn {

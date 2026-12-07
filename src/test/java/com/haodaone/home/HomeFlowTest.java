@@ -114,6 +114,39 @@ class HomeFlowTest {
         mockMvc.perform(get("/api/home/setup").header("Authorization", me)).andExpect(jsonPath("$.visible").value(false));
     }
 
+    @Test
+    void welcomePopupAndTourAreRememberedOnTheServer() throws Exception {
+        // A new admin sees the welcome popup and has not taken the tour.
+        mockMvc.perform(get("/api/home/onboarding").header("Authorization", hr))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.admin").value(true))
+                .andExpect(jsonPath("$.showWelcome").value(true))
+                .andExpect(jsonPath("$.tourCompleted").value(false));
+        // Employees never get the popup and cannot answer it.
+        mockMvc.perform(get("/api/home/onboarding").header("Authorization", me))
+                .andExpect(jsonPath("$.showWelcome").value(false));
+        mockMvc.perform(put("/api/home/onboarding/choice").header("Authorization", me).contentType(MediaType.APPLICATION_JSON).content("{\"choice\":\"SETUP\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/home/onboarding/choice").header("Authorization", hr).contentType(MediaType.APPLICATION_JSON).content("{\"choice\":\"nonsense\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/api/home/onboarding/choice").header("Authorization", hr).contentType(MediaType.APPLICATION_JSON).content("{\"choice\":\"setup\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.choice").value("SETUP"))
+                .andExpect(jsonPath("$.showWelcome").value(false));
+        assertEquals("SETUP", companyRepository.findById(company.getId()).orElseThrow().getOnboardingChoice());
+
+        // The tour is per person: finishing it does not mark it done for anyone else.
+        mockMvc.perform(put("/api/home/onboarding/tour").header("Authorization", me).contentType(MediaType.APPLICATION_JSON).content("{\"completed\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tourCompleted").value(true));
+        mockMvc.perform(get("/api/home/onboarding").header("Authorization", hr))
+                .andExpect(jsonPath("$.tourCompleted").value(false));
+        // "Take the tour" again resets it.
+        mockMvc.perform(put("/api/home/onboarding/tour").header("Authorization", me).contentType(MediaType.APPLICATION_JSON).content("{\"completed\":false}"))
+                .andExpect(jsonPath("$.tourCompleted").value(false));
+    }
+
     private User user(String roleName, String username) {
         Role role = roleRepository.findByName(roleName).orElseThrow();
         User user = new User();
