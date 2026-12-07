@@ -37,4 +37,11 @@ public class OfficeLocationRequest {
     public void setLongitude(Double longitude) { this.longitude = longitude; }
     public Integer getAllowedRadiusMeters() { return allowedRadiusMeters; }
     public void setAllowedRadiusMeters(Integer allowedRadiusMeters) { this.allowedRadiusMeters = allowedRadiusMeters; }
+
+    /** Optional office network: comma-separated public IPs or CIDR ranges. */
+    @jakarta.validation.constraints.Size(max = 500)
+    private String allowedNetworks;
+
+    public String getAllowedNetworks() { return allowedNetworks; }
+    public void setAllowedNetworks(String allowedNetworks) { this.allowedNetworks = allowedNetworks; }
 }

@@ -308,7 +308,8 @@ public class AttendanceController {
     @PostMapping("/check-in")
     @PreAuthorize("(hasAuthority('SELF_ATTENDANCE_CHECKIN') and @authorizationService.canAccessOwnAttendance()) or hasAuthority('EMPLOYEE_VIEW') or hasAuthority('ATTENDANCE_VIEW')")
     @Transactional
-    public ResponseEntity<AttendanceSessionDTO> checkIn(@Valid @RequestBody AttendanceCheckInRequest request) {
+    public ResponseEntity<AttendanceSessionDTO> checkIn(@Valid @RequestBody AttendanceCheckInRequest request,
+                                                       jakarta.servlet.http.HttpServletRequest httpRequest) {
         Employee employee = currentEmployee();
         Company company = requireCompany(employee);
 
@@ -323,6 +324,14 @@ public class AttendanceController {
         log.info("CHECK-IN LOCATION REQUEST received source={} workingMode={} latitude={} longitude={} accuracy={} timestamp={} officeLocationId={}",
                 normalizedSource, request.getWorkingMode(), request.getLatitude(), request.getLongitude(), request.getAccuracy(), request.getTimestamp(), request.getOfficeLocationId());
         attendanceValidationService.validateManagedDevice(employee, request.getDeviceId(), normalizedSource);
+
+        // Verified check-in (V72): the phone's fingerprint/face unlock must sign this check-in when the company asks.
+        String verification = null;
+        if (com.haodaone.attendance.passkey.PasskeyService.requiresPasskey(company)) {
+            if (employee.getUser() == null) throw new BadRequestException("PASSKEY_REQUIRED");
+            passkeyService.verifyCheckIn(employee.getUser(), request.getPasskeyRequestId(), request.getPasskeyResponse());
+            verification = "PASSKEY";
+        }
 
         AttendanceSession session = new AttendanceSession();
         session.setCompany(company);
@@ -349,6 +358,13 @@ public class AttendanceController {
                     request.getTimestamp(), officeLocation, normalizedSource);
             double distance = attendanceValidationService.calculateDistance(
                     request.getLatitude(), request.getLongitude(), officeLocation.getLatitude(), officeLocation.getLongitude());
+            // Optional office-network check: fake-GPS apps cannot change which internet connection the phone is on.
+            if (!com.haodaone.attendance.passkey.NetworkMatcher.isBlank(officeLocation.getAllowedNetworks())) {
+                if (!com.haodaone.attendance.passkey.NetworkMatcher.matches(httpRequest.getRemoteAddr(), officeLocation.getAllowedNetworks())) {
+                    throw new BadRequestException("OFFICE_NETWORK_REQUIRED");
+                }
+                verification = verification == null ? "NETWORK" : verification + "+NETWORK";
+            }
             session.setLocationType("OFFICE");
             session.setLocationValidationStatus("VALID");
             session.setDistanceFromOfficeMeters(distance);
@@ -360,6 +376,7 @@ public class AttendanceController {
         }
 
         attendanceSelfieService.attach(session, selfie);
+        session.setCheckInVerification(verification);
         session = attendanceSessionRepository.save(session);
         return ResponseEntity.ok(mapSession(session));
     }
@@ -470,7 +487,16 @@ public class AttendanceController {
         return ResponseEntity.ok(OfficeLocationDTO.from(officeLocationRepository.save(location)));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.haodaone.attendance.passkey.PasskeyService passkeyService;
+
     private void applyOfficeLocation(OfficeLocation location, OfficeLocationRequest request) {
+        try {
+            location.setAllowedNetworks(com.haodaone.attendance.passkey.NetworkMatcher.normalize(request.getAllowedNetworks()));
+        } catch (IllegalArgumentException ex) {
+            throw new BadRequestException("Office network must be IP addresses or ranges like 49.36.12.10 or 49.36.12.0/24 (problem: "
+                    + ex.getMessage() + ")");
+        }
         location.setName(request.getName().trim());
         location.setAddress(request.getAddress());
         location.setCity(request.getCity());

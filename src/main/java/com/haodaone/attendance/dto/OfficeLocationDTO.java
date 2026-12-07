@@ -26,6 +26,7 @@ public class OfficeLocationDTO {
         dto.longitude = location.getLongitude();
         dto.allowedRadiusMeters = location.getAllowedRadiusMeters();
         dto.active = location.isActive();
+        dto.allowedNetworks = location.getAllowedNetworks();
         return dto;
     }
 
@@ -39,4 +40,8 @@ public class OfficeLocationDTO {
     public Double getLongitude() { return longitude; }
     public Integer getAllowedRadiusMeters() { return allowedRadiusMeters; }
     public boolean isActive() { return active; }
+
+    private String allowedNetworks;
+
+    public String getAllowedNetworks() { return allowedNetworks; }
 }

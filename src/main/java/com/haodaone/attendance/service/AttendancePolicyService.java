@@ -87,6 +87,13 @@ public class AttendancePolicyService {
             }
             company.setSelfieRetentionDays(request.selfieRetentionDays());
         }
+        if (request.checkInVerification() != null) {
+            String verification = request.checkInVerification().trim().toUpperCase(java.util.Locale.ROOT);
+            if (!"LOCATION".equals(verification) && !"PASSKEY".equals(verification)) {
+                throw new BadRequestException("Check-in verification must be LOCATION or PASSKEY.");
+            }
+            company.setCheckInVerification(verification);
+        }
         Company saved = companyRepository.save(company);
         auditLogService.log("AttendancePolicy", saved.getId(), "UPDATE",
                 "Attendance policy changed from [" + previous + "] to [" + describe(saved) + "]");
@@ -276,7 +283,8 @@ public class AttendancePolicyService {
                 !"WEB_APP_ONLY".equals(method),
                 !"BIOMETRIC_ONLY".equals(method),
                 company.isRequireSelfieAtCheckIn(),
-                company.getSelfieRetentionDays());
+                company.getSelfieRetentionDays(),
+                company.getCheckInVerification() == null ? "LOCATION" : company.getCheckInVerification());
     }
 
     private String describe(Company company) {
@@ -285,7 +293,8 @@ public class AttendancePolicyService {
                 + ",approvalRequired=" + company.isRegularizationApprovalRequired()
                 + ",graceMinutes=" + company.getAttendanceGraceMinutes()
                 + ",requireSelfie=" + company.isRequireSelfieAtCheckIn()
-                + ",selfieRetentionDays=" + company.getSelfieRetentionDays();
+                + ",selfieRetentionDays=" + company.getSelfieRetentionDays()
+                + ",checkInVerification=" + company.getCheckInVerification();
     }
 
     private Employee employee(Long employeeId, Long companyId) {

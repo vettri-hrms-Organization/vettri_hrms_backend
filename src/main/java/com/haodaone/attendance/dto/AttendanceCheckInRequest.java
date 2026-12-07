@@ -95,4 +95,13 @@ public class AttendanceCheckInRequest {
     public void setWorkingMode(String workingMode) {
         this.workingMode = workingMode;
     }
+
+    /** Verified check-in (V72): the id from /api/attendance/passkeys/check-in/options and the phone's signed answer. */
+    private String passkeyRequestId;
+    private String passkeyResponse;
+
+    public String getPasskeyRequestId() { return passkeyRequestId; }
+    public void setPasskeyRequestId(String passkeyRequestId) { this.passkeyRequestId = passkeyRequestId; }
+    public String getPasskeyResponse() { return passkeyResponse; }
+    public void setPasskeyResponse(String passkeyResponse) { this.passkeyResponse = passkeyResponse; }
 }

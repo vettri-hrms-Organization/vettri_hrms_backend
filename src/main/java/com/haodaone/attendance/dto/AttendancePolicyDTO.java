@@ -14,5 +14,7 @@ public record AttendancePolicyDTO(
         /** Null on update keeps the stored value (older clients don't send it). */
         Boolean requireSelfieAtCheckIn,
         /** 7-365 days; null on update keeps the stored value. */
-        Integer selfieRetentionDays) {
+        Integer selfieRetentionDays,
+        /** LOCATION or PASSKEY (phone fingerprint/face + location); null on update keeps the stored value. */
+        String checkInVerification) {
 }

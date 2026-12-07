@@ -69,6 +69,13 @@ public class AttendanceSession extends BaseEntity {
     @Column(name = "check_in_source_details", length = 500)
     private String checkInSourceDetails;
 
+    /** How the check-in was verified (V72), e.g. PASSKEY or PASSKEY+NETWORK; null for location-only. */
+    @Column(name = "check_in_verification", length = 40)
+    private String checkInVerification;
+
+    public String getCheckInVerification() { return checkInVerification; }
+    public void setCheckInVerification(String checkInVerification) { this.checkInVerification = checkInVerification; }
+
     @Column(name = "check_out_source_details", length = 500)
     private String checkOutSourceDetails;
 

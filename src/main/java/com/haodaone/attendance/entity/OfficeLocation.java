@@ -42,6 +42,13 @@ public class OfficeLocation extends BaseEntity {
     @Column(nullable = false)
     private boolean active = true;
 
+    /** Optional (V72): comma-separated public IPs / CIDR ranges of the office network; check-ins must come from one. */
+    @Column(name = "allowed_networks", length = 500)
+    private String allowedNetworks;
+
+    public String getAllowedNetworks() { return allowedNetworks; }
+    public void setAllowedNetworks(String allowedNetworks) { this.allowedNetworks = allowedNetworks; }
+
     public Company getCompany() {
         return company;
     }

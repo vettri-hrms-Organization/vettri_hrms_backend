@@ -103,6 +103,13 @@ public class Company extends BaseEntity {
     public String getBillingPoNumber() { return billingPoNumber; }
     public void setBillingPoNumber(String billingPoNumber) { this.billingPoNumber = billingPoNumber; }
 
+    /** Check-in verification (V72): LOCATION (default) or PASSKEY (phone fingerprint/face + location). */
+    @Column(name = "check_in_verification", nullable = false, length = 20)
+    private String checkInVerification = "LOCATION";
+
+    public String getCheckInVerification() { return checkInVerification; }
+    public void setCheckInVerification(String checkInVerification) { this.checkInVerification = checkInVerification; }
+
     /** The admin's answer to the first-login welcome popup (SETUP, TOUR or SKIP); null until answered. See V70. */
     @Column(name = "onboarding_choice", length = 20)
     private String onboardingChoice;
