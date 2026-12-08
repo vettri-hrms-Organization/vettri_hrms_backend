@@ -114,6 +114,144 @@ class PasskeyCheckInFlowTest {
     }
 
     @Test
+    void signInWithFingerprintOrFaceNeedsNoPasswordOrEmailAndRejectsBadSignatures() throws Exception {
+        Fixture f = fixture("LOCATION", null);
+        SoftwarePhone phone = new SoftwarePhone();
+        register(f, phone);
+
+        // No email and no token: the phone offers its saved sign-in.
+        JsonNode options = objectMapper.readTree(mockMvc.perform(post("/api/auth/passkey/options"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        JsonNode publicKey = objectMapper.readTree(options.path("options").asText()).path("publicKey");
+        assertThat(publicKey.path("allowCredentials").size()).isZero();
+        assertThat(publicKey.path("userVerification").asText()).isEqualTo("required");
+
+        mockMvc.perform(post("/api/auth/passkey/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "requestId", options.path("requestId").asText(),
+                                "response", phone.assert_(publicKey.path("challenge").asText(), true)))))
+                .andExpect(status().isUnauthorized());
+
+        JsonNode fresh = objectMapper.readTree(mockMvc.perform(post("/api/auth/passkey/options"))
+                .andReturn().getResponse().getContentAsString());
+        String challenge = objectMapper.readTree(fresh.path("options").asText()).path("publicKey").path("challenge").asText();
+        mockMvc.perform(post("/api/auth/passkey/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "requestId", fresh.path("requestId").asText(),
+                                "response", phone.assert_(challenge, false)))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.user.username").value(org.hamcrest.Matchers.startsWith("passkey-")));
+
+        // A removed device can no longer sign in.
+        Long deviceId = objectMapper.readTree(mockMvc.perform(get("/api/attendance/passkeys/status").header("Authorization", f.bearer()))
+                .andReturn().getResponse().getContentAsString()).path("devices").get(0).path("id").asLong();
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/attendance/passkeys/" + deviceId)
+                .header("Authorization", f.bearer())).andExpect(status().isNoContent());
+        JsonNode again = objectMapper.readTree(mockMvc.perform(post("/api/auth/passkey/options"))
+                .andReturn().getResponse().getContentAsString());
+        String againChallenge = objectMapper.readTree(again.path("options").asText()).path("publicKey").path("challenge").asText();
+        mockMvc.perform(post("/api/auth/passkey/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "requestId", again.path("requestId").asText(),
+                                "response", phone.assert_(againChallenge, false)))))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void requiredForAdminsAsksAdminsToRegisterButNeverEmployees() throws Exception {
+        Fixture admin = fixture("LOCATION", null, "COMPANY_ADMIN", "REQUIRED_ADMINS");
+        mockMvc.perform(get("/api/auth/me").header("Authorization", admin.bearer()))
+                .andExpect(jsonPath("$.passkeyEnrollmentRequired").value(true));
+        // Password sign-in still works (backup) and carries the same flag.
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("username", admin.username(), "password", "password"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.passkeyEnrollmentRequired").value(true));
+
+        register(admin, new SoftwarePhone());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", admin.bearer()))
+                .andExpect(jsonPath("$.passkeyEnrollmentRequired").value(false));
+
+        Fixture employee = fixture("LOCATION", null, "EMPLOYEE", "REQUIRED_ADMINS");
+        mockMvc.perform(get("/api/auth/me").header("Authorization", employee.bearer()))
+                .andExpect(jsonPath("$.passkeyEnrollmentRequired").value(false));
+
+        // Admins change the policy; employees cannot.
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/attendance/passkeys/policy")
+                        .header("Authorization", employee.bearer()).contentType(MediaType.APPLICATION_JSON).content("{\"policy\":\"OPTIONAL\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/attendance/passkeys/policy")
+                        .header("Authorization", admin.bearer()).contentType(MediaType.APPLICATION_JSON).content("{\"policy\":\"OPTIONAL\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.policy").value("OPTIONAL"));
+    }
+
+    @Test
+    void hrCanSeeAndRemoveAnEmployeesLostPhone() throws Exception {
+        Fixture employee = fixture("LOCATION", null);
+        register(employee, new SoftwarePhone());
+        Fixture hr = fixture("LOCATION", null, "HR_ADMIN", "OPTIONAL");
+        // Different company: HR of another company cannot see this employee's devices.
+        mockMvc.perform(get("/api/attendance/passkeys/employee/" + employee.employeeId()).header("Authorization", hr.bearer()))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/attendance/passkeys/employee/" + employee.employeeId()).header("Authorization", employee.bearer()))
+                .andExpect(status().isForbidden());
+
+        // HR of the same company lists and removes it; the phone then can no longer check in or sign in.
+        String sameCompanyHr = bearerFor(employee.companyId(), "HR_ADMIN");
+        String body = mockMvc.perform(get("/api/attendance/passkeys/employee/" + employee.employeeId()).header("Authorization", sameCompanyHr))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andReturn().getResponse().getContentAsString();
+        long deviceId = objectMapper.readTree(body).get(0).path("id").asLong();
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/api/attendance/passkeys/employee/" + employee.employeeId() + "/" + deviceId)
+                        .header("Authorization", sameCompanyHr))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/attendance/passkeys/status").header("Authorization", employee.bearer()))
+                .andExpect(jsonPath("$.registered").value(false));
+    }
+
+    private String bearerFor(Long companyId, String roleName) {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        Role role = roleRepository.findByName(roleName).orElseThrow();
+        User user = new User();
+        user.setUsername(roleName.toLowerCase() + "-" + suffix + "@acme.test");
+        user.setEmail(roleName.toLowerCase() + "-" + suffix + "@acme.test");
+        user.setFullName("HR Tester");
+        user.setPasswordHash(passwordEncoder.encode("password"));
+        user.setActive(true);
+        user.setAccountStatus("ACTIVE");
+        user.setCompany(companyRepository.findById(companyId).orElseThrow());
+        user.setRoles(Set.of(role));
+        user = userRepository.save(user);
+        return "Bearer " + jwtService.generateAccessToken(user.getUsername(), List.of(roleName));
+    }
+
+    @Test
+    void recentSignInsShowOnlyMyOwnAttemptsInPlainWords() throws Exception {
+        Fixture me = fixture("LOCATION", null);
+        Fixture other = fixture("LOCATION", null);
+        String myName = me.username();
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36")
+                        .content(objectMapper.writeValueAsString(Map.of("username", myName, "password", "wrong-password"))))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("username", myName, "password", "password"))))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/auth/sign-ins").header("Authorization", me.bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].success").value(true))
+                .andExpect(jsonPath("$[1].success").value(false))
+                .andExpect(jsonPath("$[1].detail").value("Wrong password"))
+                .andExpect(jsonPath("$[1].device").value("Chrome on Android"));
+        mockMvc.perform(get("/api/auth/sign-ins").header("Authorization", other.bearer()))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void officeNetworkRuleOnlyAcceptsCheckInsFromTheOfficeConnection() throws Exception {
         Fixture f = fixture("LOCATION", "49.36.12.0/24");
         checkIn(f, officeRequest(f.locationId()), "100.64.1.9")
@@ -143,6 +281,7 @@ class PasskeyCheckInFlowTest {
         JsonNode ceremony = objectMapper.readTree(body);
         JsonNode publicKey = objectMapper.readTree(ceremony.path("options").asText()).path("publicKey");
         assertThat(publicKey.path("authenticatorSelection").path("userVerification").asText()).isEqualTo("required");
+        phone.userHandle = publicKey.path("user").path("id").asText();
         String response = phone.create(publicKey.path("challenge").asText());
         mockMvc.perform(post("/api/attendance/passkeys/register").header("Authorization", f.bearer())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -179,22 +318,29 @@ class PasskeyCheckInFlowTest {
         return req;
     }
 
-    private record Fixture(String bearer, Long locationId, Long employeeId) { }
+    private record Fixture(String bearer, Long locationId, Long employeeId, String username, Long companyId) { }
 
     private Fixture fixture(String verification, String networks) {
+        return fixture(verification, networks, "EMPLOYEE", "OPTIONAL");
+    }
+
+    private Fixture fixture(String verification, String networks, String roleName, String signInPolicy) {
         dataSeeder.run();
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         Company company = new Company();
         company.setName("Passkey Co " + suffix);
         company.setAttendanceMethod("WEB_APP_ONLY");
         company.setCheckInVerification(verification);
+        company.setPasskeySignInPolicy(signInPolicy);
         company = companyRepository.save(company);
 
-        Role employeeRole = roleRepository.findByName("EMPLOYEE").orElseThrow();
+        Role employeeRole = roleRepository.findByName(roleName).orElseThrow();
         User user = new User();
         user.setUsername("passkey-" + suffix + "@acme.test");
         user.setEmail("passkey-" + suffix + "@acme.test");
         user.setFullName("Passkey Tester");
+        user.setActive(true);
+        user.setAccountStatus("ACTIVE");
         user.setPasswordHash(passwordEncoder.encode("password"));
         user.setCompany(company);
         user.setRoles(Set.of(employeeRole));
@@ -223,7 +369,7 @@ class PasskeyCheckInFlowTest {
         officeLocationRepository.save(location);
 
         String token = jwtService.generateAccessToken(user.getUsername(), List.of(employeeRole.getName()));
-        return new Fixture("Bearer " + token, location.getId(), employee.getId());
+        return new Fixture("Bearer " + token, location.getId(), employee.getId(), user.getUsername(), company.getId());
     }
 
     /** A minimal WebAuthn platform authenticator with an ES256 key, "none" attestation and user verification. */
@@ -231,6 +377,7 @@ class PasskeyCheckInFlowTest {
         private final KeyPair keys;
         private final byte[] credentialId = new byte[16];
         private int counter = 0;
+        String userHandle;
 
         SoftwarePhone() throws Exception {
             KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
@@ -285,6 +432,7 @@ class PasskeyCheckInFlowTest {
             response.put("authenticatorData", b64(authData.toByteArray()));
             response.put("clientDataJSON", b64(clientData));
             response.put("signature", b64(signature));
+            if (userHandle != null) response.put("userHandle", userHandle);
             return credential(response);
         }
 

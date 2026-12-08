@@ -36,13 +36,14 @@ public class PasskeyController {
     }
 
     @PostMapping("/register/options")
-    @PreAuthorize("hasAuthority('SELF_ATTENDANCE_CHECKIN')")
+    // Any signed-in person: the same registered device is used for sign-in, not only attendance.
+    @PreAuthorize("isAuthenticated()")
     public PasskeyService.Ceremony startRegistration() {
         return service.startRegistration();
     }
 
     @PostMapping("/register")
-    @PreAuthorize("hasAuthority('SELF_ATTENDANCE_CHECKIN')")
+    @PreAuthorize("isAuthenticated()")
     public PasskeyService.DeviceView finishRegistration(@RequestBody FinishRegistrationRequest request) {
         return service.finishRegistration(request.requestId(), request.response(), request.label());
     }
@@ -73,6 +74,21 @@ public class PasskeyController {
     public ResponseEntity<Void> removeEmployeeDevice(@PathVariable Long employeeId, @PathVariable Long passkeyId) {
         service.revokeForEmployee(employeeId, TenantContext.getCurrentTenant(), passkeyId);
         return ResponseEntity.noContent().build();
+    }
+
+    public record SignInPolicy(String policy) { }
+
+    /** Company policy for fingerprint / face sign-in (same admins who manage the two-step verification policy). */
+    @GetMapping("/policy")
+    @PreAuthorize("hasRole('COMPANY_ADMIN') or hasRole('SUPER_ADMIN') or @authorizationService.hasOrganizationScope('USER_MANAGE')")
+    public SignInPolicy signInPolicy() {
+        return new SignInPolicy(service.signInPolicy(TenantContext.getCurrentTenant()));
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/policy")
+    @PreAuthorize("hasRole('COMPANY_ADMIN') or hasRole('SUPER_ADMIN') or @authorizationService.hasOrganizationScope('USER_MANAGE')")
+    public SignInPolicy updateSignInPolicy(@RequestBody SignInPolicy request) {
+        return new SignInPolicy(service.updateSignInPolicy(TenantContext.getCurrentTenant(), request == null ? null : request.policy()));
     }
 
     /** The caller's public IP, so HR can fill an office's network while sitting in that office. */

@@ -101,7 +101,8 @@
                                 .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/refresh", "/api/auth/logout", "/api/auth/verify-email",
                                     "/api/auth/forgot-password", "/api/auth/reset-password",
                                     "/api/auth/invitation/**", "/api/auth/activate", "/api/auth/activate/**",
-                                    "/api/auth/mfa/verify", "/api/auth/mfa/email/send").permitAll()
+                                    "/api/auth/mfa/verify", "/api/auth/mfa/email/send",
+                                    "/api/auth/passkey/options", "/api/auth/passkey/login").permitAll()
                             .requestMatchers("/api/auth/sso/providers", "/api/auth/sso/*/start",
                                     "/api/auth/sso/*/callback", "/api/auth/sso/exchange").permitAll()
                             .requestMatchers("/api/billing/create-order", "/api/billing/verify", "/api/billing/plans", "/api/billing/webhook").permitAll()

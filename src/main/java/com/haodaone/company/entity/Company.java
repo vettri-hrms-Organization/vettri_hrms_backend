@@ -110,6 +110,13 @@ public class Company extends BaseEntity {
     public String getCheckInVerification() { return checkInVerification; }
     public void setCheckInVerification(String checkInVerification) { this.checkInVerification = checkInVerification; }
 
+    /** Fingerprint / face sign-in policy (V73): OPTIONAL or REQUIRED_ADMINS. */
+    @Column(name = "passkey_sign_in_policy", nullable = false, length = 20)
+    private String passkeySignInPolicy = "OPTIONAL";
+
+    public String getPasskeySignInPolicy() { return passkeySignInPolicy; }
+    public void setPasskeySignInPolicy(String passkeySignInPolicy) { this.passkeySignInPolicy = passkeySignInPolicy; }
+
     /** The admin's answer to the first-login welcome popup (SETUP, TOUR or SKIP); null until answered. See V70. */
     @Column(name = "onboarding_choice", length = 20)
     private String onboardingChoice;

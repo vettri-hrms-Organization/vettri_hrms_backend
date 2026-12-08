@@ -120,7 +120,8 @@ public class PasskeyService {
                         .build())
                 .authenticatorSelection(AuthenticatorSelectionCriteria.builder()
                         .authenticatorAttachment(AuthenticatorAttachment.PLATFORM)
-                        .residentKey(ResidentKeyRequirement.DISCOURAGED)
+                        // Discoverable, so "Sign in with fingerprint / face" works without typing an email.
+                        .residentKey(ResidentKeyRequirement.PREFERRED)
                         .userVerification(UserVerificationRequirement.REQUIRED)
                         .build())
                 .timeout(BROWSER_TIMEOUT_MS)
@@ -213,6 +214,104 @@ public class PasskeyService {
         }
     }
 
+    // ------------------------------------------------------------------ sign-in (no password)
+
+    /**
+     * Challenge for "Sign in with fingerprint / face". No email is asked for: the device offers the person's own
+     * saved sign-in, so the response never reveals whether an account exists.
+     */
+    public Ceremony startLogin() {
+        AssertionRequest request = relyingParty.startAssertion(StartAssertionOptions.builder()
+                .userVerification(UserVerificationRequirement.REQUIRED)
+                .timeout(BROWSER_TIMEOUT_MS)
+                .build());
+        try {
+            return remember("LOGIN", null, request.toJson(), request.toCredentialsGetJson());
+        } catch (Exception ex) {
+            throw new BadRequestException("Could not start sign-in.");
+        }
+    }
+
+    /** Verifies the device's signature and returns the signed-in user, or empty when it is not valid. */
+    @Transactional
+    public Optional<User> finishLogin(String requestId, String responseJson) {
+        if (requestId == null || responseJson == null || responseJson.isBlank()) return Optional.empty();
+        Pending ceremony;
+        try {
+            ceremony = take(requestId, "LOGIN", null);
+        } catch (BadRequestException expired) {
+            return Optional.empty();
+        }
+        try {
+            AssertionResult result = relyingParty.finishAssertion(FinishAssertionOptions.builder()
+                    .request(AssertionRequest.fromJson(ceremony.requestJson()))
+                    .response(PublicKeyCredential.parseAssertionResponseJson(responseJson))
+                    .build());
+            if (!result.isSuccess() || !result.isUserVerified()) return Optional.empty();
+            EmployeePasskey passkey = passkeys.findByCredentialId(result.getCredential().getCredentialId().getBase64Url())
+                    .filter(EmployeePasskey::isActive)
+                    .orElse(null);
+            if (passkey == null) return Optional.empty();
+            Optional<User> user = users.findById(passkey.getUserId()).filter(u -> !u.isDeleted());
+            if (user.isEmpty()) return Optional.empty();
+            passkey.setSignCount(result.getSignatureCount());
+            passkey.setLastUsedAt(LocalDateTime.now(clock));
+            passkeys.save(passkey);
+            return user;
+        } catch (Exception ex) {
+            log.info("Passkey sign-in rejected ({})", ex.getClass().getSimpleName());
+            return Optional.empty();
+        }
+    }
+
+    // ------------------------------------------------------------------ sign-in policy (V73)
+
+    public static final String SIGN_IN_OPTIONAL = "OPTIONAL";
+    public static final String SIGN_IN_REQUIRED_ADMINS = "REQUIRED_ADMINS";
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.haodaone.auth.service.MfaService mfaService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.haodaone.company.repository.CompanyRepository companies;
+
+    /** For /me, outside a transaction: reloads the user so roles can be read. */
+    @Transactional(readOnly = true)
+    public void applyTo(com.haodaone.user.dto.UserDTO dto, Long userId) {
+        if (dto == null || userId == null) return;
+        users.findById(userId).ifPresent(user -> applyTo(dto, user));
+    }
+
+    /**
+     * Sets passkeyEnrollmentRequired: the company requires fingerprint / face for HR and admins, this person is
+     * one, and they have no registered device yet. Their password keeps working; the app asks them to register.
+     */
+    public void applyTo(com.haodaone.user.dto.UserDTO dto, User user) {
+        if (dto == null || user == null || user.getId() == null || user.getCompany() == null) return;
+        boolean policyOn = SIGN_IN_REQUIRED_ADMINS.equals(user.getCompany().getPasskeySignInPolicy());
+        boolean platformStaff = user.getRoles().stream().anyMatch(r -> "SUPER_ADMIN".equals(r.getName()));
+        dto.setPasskeyEnrollmentRequired(policyOn && !platformStaff && mfaService.isAdminUser(user) && active(user.getId()).isEmpty());
+    }
+
+    @Transactional(readOnly = true)
+    public String signInPolicy(Long companyId) {
+        if (companyId == null) return SIGN_IN_OPTIONAL;
+        return companies.findById(companyId).map(Company::getPasskeySignInPolicy).orElse(SIGN_IN_OPTIONAL);
+    }
+
+    @Transactional
+    public String updateSignInPolicy(Long companyId, String policy) {
+        if (companyId == null) throw new BadRequestException("Select a company first.");
+        String value = policy == null ? "" : policy.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!SIGN_IN_OPTIONAL.equals(value) && !SIGN_IN_REQUIRED_ADMINS.equals(value)) {
+            throw new BadRequestException("Policy must be OPTIONAL or REQUIRED_ADMINS.");
+        }
+        Company company = companies.findById(companyId).orElseThrow(() -> new BadRequestException("Company not found."));
+        company.setPasskeySignInPolicy(value);
+        companies.save(company);
+        return value;
+    }
+
     public static boolean requiresPasskey(Company company) {
         return company != null && POLICY_PASSKEY.equalsIgnoreCase(company.getCheckInVerification());
     }
@@ -286,7 +385,7 @@ public class PasskeyService {
 
     private Pending take(String requestId, String type, Long userId) {
         Pending ceremony = requestId == null ? null : pending.remove(requestId);
-        if (ceremony == null || !ceremony.type().equals(type) || !ceremony.userId().equals(userId)
+        if (ceremony == null || !ceremony.type().equals(type) || !java.util.Objects.equals(ceremony.userId(), userId)
                 || ceremony.expiresAt().isBefore(clock.instant())) {
             throw new BadRequestException("PASSKEY_EXPIRED");
         }

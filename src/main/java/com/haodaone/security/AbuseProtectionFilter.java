@@ -31,6 +31,8 @@ public class AbuseProtectionFilter extends OncePerRequestFilter {
 
     private static final List<Rule> RULES = List.of(
             new Rule("/api/auth/login", 20),
+            new Rule("/api/auth/passkey/options", 30),
+            new Rule("/api/auth/passkey/login", 20),
             new Rule("/api/auth/mfa/verify", 10),
             new Rule("/api/auth/mfa/email/send", 5),
             new Rule("/api/auth/sso/exchange", 20),

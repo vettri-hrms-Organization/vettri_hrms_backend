@@ -82,6 +82,9 @@ public class AuthService {
             dto.setCompanyName(user.getCompany().getName());
         }
         mfaService.applyTo(dto, user);
+        if (passkeyService != null) {
+            passkeyService.applyTo(dto, user);
+        }
         if (legalAcceptanceService != null) {
             legalAcceptanceService.applyTo(dto, user);
         }
@@ -91,6 +94,10 @@ public class AuthService {
     /** Optional field injection keeps the constructor (used directly by unit tests) unchanged. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.haodaone.privacy.service.LegalAcceptanceService legalAcceptanceService;
+
+    /** Fingerprint / face sign-in policy flag on the user DTO (V73); optional like the services above. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.haodaone.attendance.passkey.PasskeyService passkeyService;
 
     @Transactional(noRollbackFor = AuthenticationFailedException.class)
     public LoginResponse login(LoginRequest request, HttpServletRequest httpRequest) {
@@ -178,6 +185,39 @@ public class AuthService {
             }
         }
         return completeLogin(user, user.getUsername(), "Successful login (SSO: " + providerName + ")", httpRequest);
+    }
+
+    /**
+     * Finishes a "Sign in with fingerprint / face" (passkey) sign-in whose signature was already verified by
+     * PasskeyService. It is two-factor by itself (the registered device + the person's fingerprint/face/PIN), so
+     * no extra code is asked for. Lockout, inactive-account and SSO-only rules apply as for passwords.
+     */
+    @Transactional(noRollbackFor = AuthenticationFailedException.class)
+    public LoginResponse completePasskeyLogin(User verifiedUser, HttpServletRequest httpRequest) {
+        // Reload inside this transaction: the passkey check ran in its own, so lazy links (company) are detached.
+        User user = userRepository.findById(verifiedUser.getId())
+                .orElseThrow(() -> new AuthenticationFailedException("Fingerprint / face sign-in could not be verified."));
+        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now())) {
+            recordLoginAttempt(user.getUsername(), false, "Account locked (passkey)", httpRequest);
+            throw new AuthenticationFailedException(
+                    "Account locked due to too many failed attempts. Try again after " + user.getLockedUntil());
+        }
+        if (!isAuthenticationEnabled(user)) {
+            recordLoginAttempt(user.getUsername(), false, "Account inactive (passkey)", httpRequest);
+            throw new AuthenticationFailedException("This account is not active. Complete account setup or contact your administrator.");
+        }
+        if (ssoPolicyService != null && ssoPolicyService.isPasswordLoginBlocked(user)) {
+            recordLoginAttempt(user.getUsername(), false, "Passkey login disabled (SSO only)", httpRequest);
+            throw new com.haodaone.common.exception.SsoRequiredException(
+                    "Your organisation requires signing in with Google or Microsoft. Use the single sign-on buttons.");
+        }
+        return completeLogin(user, user.getUsername(), "Successful login (fingerprint / face passkey)", httpRequest);
+    }
+
+    /** A passkey sign-in that could not be verified; recorded without knowing who tried. */
+    @Transactional
+    public void recordPasskeyFailure(HttpServletRequest httpRequest) {
+        recordLoginAttempt("(passkey)", false, "Passkey sign-in not verified", httpRequest);
     }
 
     /** login_history entry for an SSO attempt that failed before a user could be resolved. */

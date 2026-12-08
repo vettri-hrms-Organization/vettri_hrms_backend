@@ -25,4 +25,12 @@ public interface LoginHistoryRepository extends JpaRepository<LoginHistory, Long
     Page<LoginHistory> findByUsernameOrderByAttemptedAtDesc(String username, Pageable pageable);
 
     long countByUsernameAndSuccessFalseAndAttemptedAtAfter(String username, LocalDateTime after);
+
+    /** A person's own recent attempts, whether they typed their username or their email. */
+    @Query("""
+            select h from LoginHistory h
+            where lower(h.username) = lower(:username) or lower(h.username) = lower(:email)
+            order by h.attemptedAt desc
+            """)
+    Page<LoginHistory> findOwn(@Param("username") String username, @Param("email") String email, Pageable pageable);
 }

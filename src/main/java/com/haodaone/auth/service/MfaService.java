@@ -143,7 +143,7 @@ public class MfaService {
     }
 
     /** Admin = an admin role, or any role/direct grant carrying a *_MANAGE permission. */
-    boolean isAdminUser(User user) {
+    public boolean isAdminUser(User user) {
         boolean fromRoles = user.getRoles().stream()
                 .filter(role -> !role.isDeleted())
                 .anyMatch(role -> ADMIN_ROLE_NAMES.contains(role.getName())

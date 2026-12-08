@@ -150,6 +150,12 @@ public class UserDTO {
     private boolean mfaEnabled;
     private boolean mfaEnrollmentRequired;
 
+    /** Company requires fingerprint / face sign-in for this person and no device is registered yet (V73). */
+    private boolean passkeyEnrollmentRequired;
+
+    public boolean isPasskeyEnrollmentRequired() { return passkeyEnrollmentRequired; }
+    public void setPasskeyEnrollmentRequired(boolean passkeyEnrollmentRequired) { this.passkeyEnrollmentRequired = passkeyEnrollmentRequired; }
+
     public boolean isMfaEnabled() {
         return mfaEnabled;
     }

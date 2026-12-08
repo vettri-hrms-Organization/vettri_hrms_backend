@@ -75,6 +75,69 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request, httpRequest));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.haodaone.attendance.passkey.PasskeyService passkeyService;
+
+    public record PasskeyLoginRequest(String requestId, String response) { }
+
+    /** Challenge for "Sign in with fingerprint / face" (no email needed; the device offers the saved sign-in). */
+    @PostMapping("/passkey/options")
+    public com.haodaone.attendance.passkey.PasskeyService.Ceremony passkeyOptions() {
+        return passkeyService.startLogin();
+    }
+
+    @PostMapping("/passkey/login")
+    public ResponseEntity<LoginResponse> passkeyLogin(@RequestBody PasskeyLoginRequest request, HttpServletRequest httpRequest) {
+        var user = passkeyService.finishLogin(request == null ? null : request.requestId(), request == null ? null : request.response());
+        if (user.isEmpty()) {
+            authService.recordPasskeyFailure(httpRequest);
+            throw new com.haodaone.common.exception.AuthenticationFailedException(
+                    "Fingerprint / face sign-in could not be verified. Try again or use your password.");
+        }
+        return ResponseEntity.ok(authService.completePasskeyLogin(user.get(), httpRequest));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.haodaone.audit.repository.LoginHistoryRepository loginHistoryRepository;
+
+    public record SignInEntry(java.time.LocalDateTime at, boolean success, String ipAddress, String device, String detail) { }
+
+    /** The signed-in person's own last 10 sign-in attempts, so they can spot one that was not them. */
+    @GetMapping("/sign-ins")
+    @org.springframework.security.access.prepost.PreAuthorize("isAuthenticated()")
+    public java.util.List<SignInEntry> mySignIns(@AuthenticationPrincipal CustomUserPrincipal principal) {
+        var user = principal.getUser();
+        return loginHistoryRepository.findOwn(user.getUsername(), user.getEmail() == null ? user.getUsername() : user.getEmail(),
+                        org.springframework.data.domain.PageRequest.of(0, 10))
+                .stream()
+                .map(h -> new SignInEntry(h.getAttemptedAt(), h.isSuccess(), h.getIpAddress(), describeDevice(h.getUserAgent()),
+                        h.isSuccess() ? null : friendlyFailure(h.getFailureReason())))
+                .toList();
+    }
+
+    /** "Chrome on Android" style summary; never the raw user-agent. */
+    static String describeDevice(String userAgent) {
+        if (userAgent == null || userAgent.isBlank()) return "Unknown device";
+        String ua = userAgent.toLowerCase(java.util.Locale.ROOT);
+        String os = ua.contains("android") ? "Android" : ua.contains("iphone") ? "iPhone" : ua.contains("ipad") ? "iPad"
+                : ua.contains("windows") ? "Windows" : ua.contains("mac os") ? "Mac" : ua.contains("linux") ? "Linux" : null;
+        String browser = ua.contains("edg/") ? "Edge" : ua.contains("opr/") ? "Opera" : ua.contains("chrome/") ? "Chrome"
+                : ua.contains("firefox/") ? "Firefox" : ua.contains("safari/") ? "Safari" : null;
+        if (browser == null && os == null) return "Unknown device";
+        if (browser == null) return os;
+        return os == null ? browser : browser + " on " + os;
+    }
+
+    private static String friendlyFailure(String reason) {
+        if (reason == null) return "Failed";
+        String r = reason.toLowerCase(java.util.Locale.ROOT);
+        if (r.contains("password")) return "Wrong password";
+        if (r.contains("code")) return "Wrong verification code";
+        if (r.contains("locked")) return "Account locked";
+        if (r.contains("passkey")) return "Fingerprint / face not verified";
+        return "Failed";
+    }
+
     @PostMapping("/register")
     public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
         Object response = registrationService.register(request, httpRequest);
@@ -107,6 +170,9 @@ public class AuthController {
         }
         if (mfaService != null) {
             mfaService.applyTo(dto, principal.getId());
+        }
+        if (passkeyService != null) {
+            passkeyService.applyTo(dto, principal.getId());
         }
         if (legalAcceptanceService != null) {
             legalAcceptanceService.applyTo(dto, principal.getId());
